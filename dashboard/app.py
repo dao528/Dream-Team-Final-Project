@@ -1,4 +1,4 @@
-"""Dashboard skeleton (Checkpoint 2, v0).
+"""Streamlit dashboard for the final project.
 
 Run it locally from the repo root:
     streamlit run dashboard/app.py
@@ -36,7 +36,8 @@ def load():
 panel, windows, summary = load()
 
 st.title("The Disappearing Index Effect")
-st.caption("Dream Team, FIN 331, Fall 2026. v0: small sample, placeholder text.")
+st.caption("Dream Team, FIN 331, Fall 2026. Every number on this page is read from outputs/, "
+           "which `python run_all.py` writes.")
 
 intro, method, results, explore = st.tabs(["Intro", "Methodology", "Results", "Explore"])
 
@@ -44,15 +45,18 @@ intro, method, results, explore = st.tabs(["Intro", "Methodology", "Results", "E
 with intro:
     st.header("Does a stock still jump when it joins the S&P 500?")
     st.write(
-        "PLACEHOLDER. One or two sentences on the question, why it matters, "
-        "and who would pay for the answer."
+        "When a stock joins the S&P 500, index funds have to buy it at the close of the "
+        "effective date. Older studies found a price jump around that day. We test whether the "
+        "jump is still there for the 2022–2026 additions, and whether it now comes on the "
+        "announcement day instead. Index fund investors pay for any jump when their funds buy, "
+        "and traders who try to buy before the funds want to know if anything is left to capture."
     )
 
     # One headline example, pulled from the data so it always matches outputs/
     coin = windows.query("event_id == 'COIN_2025' and anchor == 'announce'")
     n_events = windows["event_id"].nunique()
     c1, c2, c3 = st.columns(3)
-    c1.metric("Additions in this version", n_events)
+    c1.metric("Additions in the sample", n_events)
     c2.metric("Years covered", f"{panel['era'].min()[:4]}–{panel['era'].max()[-4:]}")
     if not coin.empty:
         c3.metric("Coinbase, 2 days after announcement (CAR[0,+1])",
@@ -61,7 +65,8 @@ with intro:
 # ---------------------------------------------------------------- Methodology
 with method:
     st.header("Methodology")
-    st.write("PLACEHOLDER. Plain-language version of the steps below.")
+    st.write("In short: for each addition we compare the stock's return around two dates with "
+             "what the market predicted, and average the difference by era.")
     st.markdown(
         """
 1. **List the additions.** S&P's own press releases (2022 on) give the announcement
@@ -76,7 +81,7 @@ with method:
    (CAR[−10,+10]), then average by era and test whether the average is zero.
 """
     )
-    st.subheader("Sample in this version")
+    st.subheader("Sample")
     counts = (windows.groupby(["sample", "era", "anchor"])["event_id"]
               .nunique().reset_index(name="additions"))
     st.dataframe(counts, hide_index=True)
@@ -84,7 +89,20 @@ with method:
 # ---------------------------------------------------------------- Results
 with results:
     st.header("Results")
-    st.write("PLACEHOLDER. The main takeaway in one sentence goes here.")
+    def row(anchor, era, window):
+        return summary.query("anchor == @anchor and era == @era and window == @window").iloc[0]
+
+    ann = row("announce", "2022-2026", "CAR[0,+1]")
+    eff = row("effective", "2022-2026", "CAR[0,+1]")
+    old = row("effective", "2001-2007", "CAR[0,+1]")
+    st.write(
+        f"For the 2022–2026 additions the jump comes on the announcement: CAR[0,+1] averages "
+        f"{ann['mean']:+.1%} (t = {ann['t_stat']:.1f}), while around the effective date it is "
+        f"{eff['mean']:+.1%} (t = {eff['t_stat']:.1f}). In the 2001–2021 history, which only has "
+        f"effective dates, only 2001–2007 has a significant CAR[0,+1] ({old['mean']:+.1%}, "
+        f"t = {old['t_stat']:.1f}), and that number rests on dates we have not checked yet "
+        "(README, Threats to validity)."
+    )
     if FIGURE.exists():
         st.image(str(FIGURE), caption="Mean CAR by era (outputs/fig_mean_car_by_era.png)")
 
@@ -95,7 +113,8 @@ with results:
     table["t_stat"] = table["t_stat"].round(2)
     table["p_value"] = table["p_value"].round(3)
     st.dataframe(table.drop(columns="window"), hide_index=True)
-    st.caption("v0 has only 3 to 5 additions per era, so none of these are reliable yet.")
+    st.caption("n counts additions. Additions with the same day 0 are not independent, so "
+               "n_dates and the *_by_date columns repeat the test with one average per day 0.")
     if window == "CAR[-10,+10]":
         st.warning("For every 2022+ addition, the effective [-10,+10] window also contains the "
                    "announcement day, and it picks up other news such as earnings. Read it as the "
