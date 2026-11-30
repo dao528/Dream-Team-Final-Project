@@ -29,6 +29,7 @@ SUMMARY = ROOT / "outputs" / "car_summary.csv"
 MAGNITUDES = ROOT / "outputs" / "magnitudes.csv"
 GAPS = ROOT / "outputs" / "announce_effective_gap.csv"
 FIGURE = ROOT / "outputs" / "fig_mean_car_by_era.png"
+SLIDES_PDF = ROOT / "slides" / "Dream Team Dec 1 pitch.pdf"  # the Dec 1 deck, exported from PowerPoint
 RECENT, HISTORY = "releases_2022on", "keydev_history"  # the two samples
 EXAMPLE = "COIN_2025"  # the addition on the pitch slides
 
@@ -67,8 +68,8 @@ st.caption("Dream Team, FIN 331, Fall 2026. Every number on this page is read fr
            "which `python run_all.py` writes.")
 
 pitch_tabs = [entry for entry in PITCH if entry["tab"] != "5 Live app"]  # slide 5 is this app
-*pitch, intro, method, results, explore = st.tabs(
-    [entry["tab"] for entry in pitch_tabs] + ["Intro", "Methodology", "Results", "Explore"])
+*pitch, intro, method, results, explore, slides_pdf = st.tabs(
+    [entry["tab"] for entry in pitch_tabs] + ["Intro", "Methodology", "Results", "Explore", "Slides (PDF)"])
 slide = dict(zip([entry["tab"] for entry in pitch_tabs], zip(pitch, pitch_tabs)))
 
 # ---------------------------------------------------------------- Pitch 1: the question
@@ -294,3 +295,10 @@ with explore:
     st.dataframe(mine, hide_index=True)
     st.caption("car_m10_p10 for the effective anchor includes the announcement day for every "
                "2022+ addition (see README, Threats to validity).")
+
+# ---------------------------------------------------------------- Slides (PDF)
+with slides_pdf:
+    st.header("The Dec 1 slides")
+    st.download_button("Download the slides (PDF)", SLIDES_PDF.read_bytes(), file_name=SLIDES_PDF.name,
+                       mime="application/pdf")
+    st.pdf(SLIDES_PDF, height=800)
